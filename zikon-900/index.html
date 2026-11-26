@@ -99,6 +99,8 @@ footer{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
+.model-picker .choice,.model-picker .choice:last-child{grid-column:auto;grid-template-columns:minmax(0,1fr) auto;min-height:64px;text-decoration:none;justify-content:stretch;background:#fff}
+@media(min-width:560px){.model-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -124,7 +126,8 @@ footer{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
   <h1 id="choose-title" tabindex="-1">اختر لغة الفيديو</h1>
   <p><span lang="en">Choose a language to watch</span><span aria-hidden="true"> / </span><span lang="tr">İzlemek için dili seçin</span></p>
  </div>
- <nav class="chooser-grid" aria-label="اختيار لغة فيديو التجميع">
+ <nav id="model-picker" class="chooser-grid model-picker" aria-label="اختر الموديل / Choose your model" hidden><a class="choice" href="?model=808">ZİKON 808</a><a class="choice" href="?model=809">ZİKON 809</a><a class="choice" href="?model=810">ZİKON 810</a></nav>
+<nav class="chooser-grid" aria-label="اختيار لغة فيديو التجميع">
  <button class="choice" type="button" data-choose="ar" aria-label="العربية" title="العربية" lang="ar"><svg viewBox="0 0 24 16" aria-hidden="true"><path fill="#007a3d" d="M0 0h24v6H0z"/><path fill="#fff" d="M0 6h24v5H0z"/><path fill="#12151b" d="M0 11h24v5H0z"/><circle cx="7" cy="8" r="1" fill="#d5252e"/><circle cx="12" cy="8" r="1" fill="#d5252e"/><circle cx="17" cy="8" r="1" fill="#d5252e"/></svg><span class="choice-name">العربية</span></button>
 <button class="choice" type="button" data-choose="tr" aria-label="Türkçe" title="Türkçe" lang="tr"><svg viewBox="0 0 24 16" aria-hidden="true"><path fill="#e53239" d="M0 0h24v16H0z"/><circle cx="9" cy="8" r="4.6" fill="#fff"/><circle cx="10.5" cy="8" r="3.7" fill="#e53239"/><path fill="#fff" d="M16 5.3l.5 1.8 1.9-.1-1.5 1 .7 1.8-1.6-1.1-1.4 1 .6-1.7-1.5-1h1.8z"/></svg><span class="choice-name">Türkçe</span></button>
 <button class="choice" type="button" data-choose="en" aria-label="English" title="English" lang="en"><svg viewBox="0 0 24 16" aria-hidden="true"><path fill="#243d7b" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l24 16M24 0L0 16"/><path stroke="#c9293b" stroke-width="2" d="M0 0l24 16M24 0L0 16"/><path stroke="#fff" stroke-width="6" d="M12 0v16M0 8h24"/><path stroke="#c9293b" stroke-width="3.5" d="M12 0v16M0 8h24"/></svg><span class="choice-name">English</span></button>
@@ -210,7 +213,13 @@ function choice(focus){
  document.documentElement.lang='ar';document.documentElement.dir='rtl';document.title='زيكون 900 | WOW MOBİLYA';
  $('company').textContent=footerlabels.ar[0];$('company').dir='rtl';
  $('footlabel').textContent=footerlabels.ar[1];$('footer').textContent=labels.ar[6];
- if(invalid){$('choose-title').textContent='رقم الموديل غير متاح';choiceButtons.forEach(b=>b.hidden=true);}
+ if(!scope){
+  $('choose-title').textContent=invalid?'رقم الموديل غير متاح، اختر موديلك':'اختر موديل زيكون';
+  const copy=chooser.querySelector('.chooser-copy p');
+  if(copy)copy.textContent='اختر رقم الموديل الموجود على كتيّب التركيب. Choose the model number on your assembly booklet.';
+  $('model-picker').hidden=false;
+  choiceButtons[0]?.closest('nav')?.setAttribute('hidden','');
+ }
  if(focus)$('choose-title').focus({preventScroll:false});
 }
 function show(lang,focus){
@@ -230,7 +239,7 @@ function show(lang,focus){
  if(focus)$('title').focus({preventScroll:false});
 }
 function pick(lang){
- if(invalid||!Object.hasOwn(labels,lang)||selected===lang)return;
+ if(!scope||!Object.hasOwn(labels,lang)||selected===lang)return;
  const u=clean(location),state={zikon:'watch',lang,fromChooser:true};u.searchParams.set('lang',lang);
  if(selected===null)history.pushState(state,'',u);else history.replaceState(state,'',u);
  show(lang,true);
@@ -251,10 +260,10 @@ $('play').addEventListener('click',()=>{
  const p=video.play();if(p&&p.catch)p.catch(()=>{});
 });
 video.addEventListener('error',()=>{if(video.hasAttribute('src'))still.hidden=false;});
-function handle(){const target=invalid?null:route(new URL(location.href));if(target!==selected)show(target,true);}
+function handle(){const target=scope?route(new URL(location.href)):null;if(target!==selected)show(target,true);}
 window.addEventListener('popstate',handle);
 window.addEventListener('hashchange',handle);
-const first=new URL(location.href);const initial=invalid?null:route(first);
+const first=new URL(location.href);const initial=scope?route(first):null;
 if(initial&&history.state?.zikon!=='watch'){
  history.replaceState({zikon:'chooser'},'',clean(first));
  history.pushState({zikon:'watch',lang:initial,fromChooser:true},'',first);
